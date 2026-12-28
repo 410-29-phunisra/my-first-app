@@ -1,0 +1,507 @@
+import streamlit as st
+
+# ตั้งค่าหน้าเว็บ
+st.set_page_config(
+    page_title="English Buddy - เรียนภาษาอังกฤษให้สนุก",
+    page_icon="🎓",
+    layout="wide"
+)
+
+# ---------------------------------------------------------
+# ปรับแต่งหน้าตา (CSS) ให้เหมือนดีไซน์ English Buddy
+# ---------------------------------------------------------
+st.markdown("""
+<style>
+    /* พื้นหลังโทนฟ้าอ่อนละมุน */
+    .stApp {
+        background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 40%, #dbeafe 100%);
+    }
+    
+    /* ซ่อน Header และ Footer เดิมของ Streamlit */
+    #MainMenu {visibility: hidden;}
+    header {visibility: hidden;}
+    footer {visibility: hidden;}
+
+    /* การ์ดสีขาวขอบมน */
+    .custom-card {
+        background-color: white;
+        padding: 25px;
+        border-radius: 20px;
+        box-shadow: 0 6px 15px rgba(30, 64, 175, 0.08);
+        border: 1px solid #bfdbfe;
+        margin-bottom: 15px;
+        text-align: center;
+    }
+
+    /* การ์ดบทเรียนแนวนอน */
+    .lesson-card {
+        background-color: white;
+        padding: 18px 25px;
+        border-radius: 15px;
+        box-shadow: 0 4px 10px rgba(30, 64, 175, 0.06);
+        border-left: 6px solid #2563eb;
+        margin-bottom: 12px;
+    }
+
+    /* การ์ดแนะนำ Oxford English Hub */
+    .hub-card {
+        background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+        color: white;
+        padding: 20px 25px;
+        border-radius: 16px;
+        box-shadow: 0 6px 15px rgba(30, 58, 138, 0.2);
+        margin-top: 20px;
+        margin-bottom: 15px;
+    }
+
+    /* ป้ายสีเหลือง Practice Time */
+    .yellow-badge {
+        background-color: #fde047;
+        color: #1e3a8a;
+        padding: 8px 24px;
+        border-radius: 25px;
+        font-weight: bold;
+        font-size: 24px;
+        display: inline-block;
+        box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+        margin-bottom: 10px;
+    }
+
+    /* หัวข้อสีน้ำเงิน */
+    .title-blue {
+        color: #1e3a8a;
+        font-weight: 800;
+        font-family: sans-serif;
+    }
+
+    /* ปรับแต่งปุ่มกด */
+    div.stButton > button {
+        border-radius: 25px;
+        font-weight: bold;
+        border: none;
+        transition: 0.2s;
+    }
+    div.stButton > button[kind="primary"] {
+        background-color: #2563eb;
+        color: white;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+    div.stButton > button[kind="primary"]:hover {
+        background-color: #1d4ed8;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# ฐานข้อมูลบทเรียน (เน้นการใช้งานในชีวิตประจำวัน)
+# ---------------------------------------------------------
+LESSONS_DATA = {
+    "Grammar": {
+        "icon": "📘",
+        "title": "Grammar - หลักไวยากรณ์ในชีวิตประจำวัน",
+        "desc": "สรุป Tenses และโครงสร้างประโยคที่ใช้พูดจริงบ่อยที่สุด",
+        "content": """
+        #### 1. Present Simple vs. Present Continuous
+        * **Present Simple** (กิจวัตร/ความจริงทั่วไป): *Subject + V.1 (s/es)*
+          * *I **drink** coffee every morning.* (ฉันดื่มกาแฟทุกเช้า)
+          * *The shop **opens** at 9 AM.* (ร้านเปิดตอน 9 โมงเช้า)
+        * **Present Continuous** (กำลังทำอยู่ตอนนี้): *Subject + is/am/are + V.ing*
+          * *I **am waiting** for the bus right now.* (ฉันกำลังรอรถบัสอยู่ตอนนี้)
+
+        #### 2. Past Simple (เรื่องที่เกิดขึ้นและจบไปแล้ว)
+        * *Subject + V.2* (มักมีคำบอกเวลา เช่น yesterday, last week, ago)
+          * *We **went** to the market yesterday.* (เมื่อวานเราไปตลาดมา)
+          * *I **bought** this shirt last weekend.* (ฉันซื้อเสื้อตัวนี้เมื่อสุดสัปดาห์ที่แล้ว)
+
+        #### 3. การบอกความตั้งใจในอนาคต (will vs. be going to)
+        * **be going to** (วางแผนไว้แล้ว): *I **am going to** visit my parents this Sunday.*
+        * **will** (ตัดสินใจพูดเดี๋ยวนั้น): *Oh, it's raining! I **will** take an umbrella.*
+
+        #### 4. Modal Verbs (ใช้ขอร้อง/ให้คำแนะนำอย่างสุภาพ)
+        * **Could / Can** (ขอร้อง): *Could you pass me the salt, please?* (ช่วยส่งเกลือให้หน่อยได้ไหม?)
+        * **Should** (แนะนำ): *You should get some rest.* (คุณควรพักผ่อนบ้างนะ)
+        """
+    },
+    "Vocabulary": {
+        "icon": "📙",
+        "title": "Vocabulary - คำศัพท์และสำนวนใช้บ่อย",
+        "desc": "คลังคำศัพท์ชีวิตประจำวัน แยกตามหมวดหมู่ที่ใช้จริง",
+        "content": """
+        #### ☕ ร้านอาหารและคาเฟ่ (Food & Café)
+        * **Take away / To go** = สั่งกลับบ้าน
+        * **Dine in** = ทานที่ร้าน
+        * **Less sweet / Half sweet** = หวานน้อย
+        * **Check, please / Bill, please** = ขอเก็บเงิน
+
+        #### 🛍️ การซื้อของ (Shopping)
+        * **Receipt** (n.) = ใบเสร็จรับเงิน
+        * **Discount / On sale** = ส่วนลด / กำลังลดราคา
+        * **Fitting room** = ห้องลองเสื้อ
+        * **Refund** (n./v.) = คืนเงิน
+
+        #### 🚗 การเดินทางและสถานที่ (Daily Commute)
+        * **Traffic jam** = รถติด
+        * **Intersection** = สี่แยก
+        * **Shortcut** = ทางลัด
+        * **Running late** = กำลังจะไปสาย
+
+        #### 🗣️ Phrasal Verbs ที่ใช้พูดประจำ
+        * **Wake up / Get up** = ตื่นนอน / ลุกจากเตียง
+        * **Put off** = เลื่อนออกไป (เช่น *put off the meeting*)
+        * **Pick up** = ไปรับ (คน/ของ) หรือแวะซื้อ
+        * **Run out of** = หมดแล้ว (เช่น *We ran out of milk.*)
+        """
+    },
+    "Listening": {
+        "icon": "🎧",
+        "title": "Listening - เทคนิคการฟังในชีวิตประจำวัน",
+        "desc": "จับใจความและรู้ทันคำเชื่อมเสียงที่ฝรั่งชอบพูดเร็วๆ",
+        "content": """
+        #### 📌 1. การฟังแบบจับคำสำคัญ (Keywords)
+        ไม่จำเป็นต้องแปลออกทุกคำ ให้เน้นฟัง **Who (ใคร), What (ทำอะไร), Where (ที่ไหน), When (เมื่อไหร่)**
+        * ตัวอย่าง: *"Hey, I'm **running late** because of the **traffic**. See you at the **cafe** around **3 PM**."*
+        * ใจความที่ได้: ไปสาย (รถติด) เจอกันที่คาเฟ่บ่าย 3 โมง
+
+        #### 📌 2. การลดเสียง/เชื่อมเสียงที่มักได้ยินบ่อย (Connected Speech)
+        * **Going to** → มักออกเสียงว่า *"Gonna"* (เช่น *I'm gonna buy some food.*)
+        * **Want to** → มักออกเสียงว่า *"Wanna"* (เช่น *Do you wanna join us?*)
+        * **Got to** → มักออกเสียงว่า *"Gotta"* (เช่น *I gotta go now.*)
+        * **Kind of** → มักออกเสียงว่า *"Kinda"* (เช่น *It's kinda cold today.*)
+        """
+    },
+    "Reading": {
+        "icon": "📗",
+        "title": "Reading - การอ่านข้อความสั้นในชีวิตประจำวัน",
+        "desc": "ฝึกอ่านป้ายประกาศ อีเมล และข้อความแชท",
+        "content": """
+        #### 📌 ตัวอย่างที่ 1: ข้อความแชท (Chat Message)
+        > **Mint:** Hey! Are you free for lunch today?  
+        > **Beam:** Sorry, I'm stuck in a meeting until 1 PM. How about dinner instead?  
+        > **Mint:** Sounds great! Let's meet at the Thai restaurant near the BTS at 6:30.
+        * **สรุป:** บีมไม่ว่างกินข้าวเที่ยงเพราะติดประชุม เลยเปลี่ยนไปกินข้าวเย็นด้วยกันที่ร้านอาหารไทยใกล้รถไฟฟ้าตอน 6 โมงครึ่ง
+
+        #### 📌 ตัวอย่างที่ 2: ป้ายประกาศ (Notice)
+        > **"Out of order – Please use the stairs or the elevator on the left."**
+        * **ความหมาย:** เครื่องเสีย/ใช้งานไม่ได้ กรุณาใช้บันไดหรือลิฟต์ทางด้านซ้าย
+        """
+    },
+    "Conversation": {
+        "icon": "💬",
+        "title": "Conversation - บทสนทนาในชีวิตประจำวัน",
+        "desc": "รวมประโยคสนทนา 4 สถานการณ์ยอดฮิตที่นำไปพูดได้ทันที",
+        "content": """
+        #### ☕ 1. สั่งเครื่องดื่มที่คาเฟ่ (Ordering Coffee)
+        * **Barista:** Hi! What can I get for you today? (รับอะไรดีครับ/คะ?)
+        * **You:** Can I get an iced americano, less sweet, please? (ขออเมริกาโน่เย็น หวานน้อยแก้วหนึ่งครับ/ค่ะ)
+        * **Barista:** For here or to go? (ทานที่นี่หรือกลับบ้านครับ?)
+        * **You:** To go, please. How much is it? (กลับบ้านครับ/ค่ะ ราคาเท่าไหร่ครับ?)
+
+        #### 🗺️ 2. การถามทาง (Asking for Directions)
+        * **You:** Excuse me, could you tell me how to get to the nearest train station? (ขอโทษนะครับ/คะ สถานีรถไฟที่ใกล้ที่สุดไปทางไหนครับ?)
+        * **Local:** Go straight ahead for two blocks, then turn left at the traffic light. It's right next to the bank. (เดินตรงไป 2 บล็อก แล้วเลี้ยวซ้ายตรงไฟแดง จะอยู่ติดกับธนาคารเลย)
+        * **You:** Thank you so much! (ขอบคุณมากครับ/ค่ะ)
+
+        #### 🛍️ 3. การซื้อของ (Shopping)
+        * **Staff:** Can I help you find anything? (มีอะไรให้ช่วยไหมครับ/คะ?)
+        * **You:** I'm just looking, thank you. / Do you have this in a medium size? (ขอดูเฉยๆ ครับ / ตัวนี้มีไซซ์ M ไหมครับ?)
+        * **You:** Can I try this on? (ขอลองตัวนี้ได้ไหมครับ/ค่ะ?)
+
+        #### 👋 4. การทักทายและชวนคุยสั้นๆ (Small Talk)
+        * **A:** How's your day going? (วันนี้เป็นยังไงบ้าง?)
+        * **B:** Pretty busy, but good! What about you? (ยุ่งนิดหน่อยแต่ก็ดีเลย แล้วคุณล่ะ?)
+        * **A:** Same here. Have a great rest of the day! (เหมือนกันเลย ขอให้มีวันที่ดีนะ!)
+        """
+    }
+}
+
+# ---------------------------------------------------------
+# แบบฝึกหัด (Exercises) - ระดับปานกลาง
+# ---------------------------------------------------------
+EXERCISES_DATA = [
+    {"q": "If it rains tomorrow, we ____ the picnic.", "options": ["A. cancel", "B. cancelled", "C. will cancel", "D. would cancel"], "ans": "C. will cancel"},
+    {"q": "I am really looking forward to ____ you next week.", "options": ["A. see", "B. seeing", "C. saw", "D. seen"], "ans": "B. seeing"},
+    {"q": "The report ____ by the manager yesterday afternoon.", "options": ["A. finished", "B. was finished", "C. has finished", "D. finishing"], "ans": "B. was finished"},
+]
+
+# ---------------------------------------------------------
+# แบบทดสอบ (Quiz) - ระดับปานกลาง (Intermediate) 10 ข้อ
+# ---------------------------------------------------------
+QUIZ_DATA = [
+    {"q": "1. By the time we arrived at the station, the train ____.", "options": ["already left", "has already left", "had already left", "is already leaving"], "ans": "had already left"},
+    {"q": "2. She decided to ____ the meeting until next Monday because she was sick.", "options": ["put off", "take off", "give up", "turn down"], "ans": "put off"},
+    {"q": "3. If I ____ enough money, I would travel around Europe.", "options": ["have", "had", "will have", "would have"], "ans": "had"},
+    {"q": "4. The movie was so ____ that almost everyone fell asleep halfway through.", "options": ["bored", "boring", "excited", "exciting"], "ans": "boring"},
+    {"q": "5. He has been working at this company ____ 2021.", "options": ["for", "since", "during", "from"], "ans": "since"},
+    {"q": "6. Which word is closest in meaning to 'crucial'?", "options": ["Unimportant", "Simple", "Essential", "Temporary"], "ans": "Essential"},
+    {"q": "7. Neither the teacher nor the students ____ aware of the schedule change.", "options": ["is", "are", "was", "has been"], "ans": "are"},
+    {"q": "8. You ____ smoke in this area; it is strictly prohibited.", "options": ["don't have to", "mustn't", "shouldn't", "needn't"], "ans": "mustn't"},
+    {"q": "9. That's the cafe ____ we first met three years ago.", "options": ["which", "who", "where", "whose"], "ans": "where"},
+    {"q": "10. A: 'Would you mind closing the window? It's getting cold.' B: '____'", "options": ["Yes, please.", "Not at all. I'll close it right away.", "No, I don't want to.", "Yes, I mind."], "ans": "Not at all. I'll close it right away."}
+]
+
+# ---------------------------------------------------------
+# การจัดการสถานะหน้าเว็บ (Session State)
+# ---------------------------------------------------------
+if "page" not in st.session_state:
+    st.session_state.page = "Home"
+if "selected_lesson" not in st.session_state:
+    st.session_state.selected_lesson = None
+if "ex_index" not in st.session_state:
+    st.session_state.ex_index = 0
+if "quiz_started" not in st.session_state:
+    st.session_state.quiz_started = False
+if "last_score" not in st.session_state:
+    st.session_state.last_score = None
+
+def navigate(page_name):
+    st.session_state.page = page_name
+    st.rerun()
+
+# ---------------------------------------------------------
+# แถบเมนูนำทางด้านบน (Navbar)
+# ---------------------------------------------------------
+with st.container():
+    nav_cols = st.columns([3, 1, 1, 1, 1, 1])
+    with nav_cols[0]:
+        st.markdown("<h3 style='color:#1e3a8a; margin-top:0;'>🎓 English Buddy</h3>", unsafe_allow_html=True)
+    
+    pages = ["Home", "Lessons", "Exercises", "Quiz", "Score"]
+    for i, p in enumerate(pages):
+        with nav_cols[i + 1]:
+            btn_type = "primary" if st.session_state.page == p else "secondary"
+            if st.button(p, key=f"nav_{p}", type=btn_type, use_container_width=True):
+                if p == "Quiz":
+                    st.session_state.quiz_started = False
+                navigate(p)
+
+st.markdown("<hr style='margin-top:0; border: 1px solid #bfdbfe;'>", unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# 1. หน้าแรก (Home)
+# ---------------------------------------------------------
+if st.session_state.page == "Home":
+    col1, col2 = st.columns([1.2, 1])
+    with col1:
+        st.write("")
+        st.markdown("<h1 style='color:#1e3a8a; font-size:50px;'>Welcome to<br><span style='color:#2563eb;'>English Buddy!</span></h1>", unsafe_allow_html=True)
+        st.markdown("<h4 style='color:#334155;'>เรียนภาษาอังกฤษให้สนุก เข้าใจง่าย และใช้ได้จริง ✨</h4>", unsafe_allow_html=True)
+        st.write("")
+        if st.button("Start Learning →", type="primary"):
+            navigate("Lessons")
+            
+    with col2:
+        st.markdown("""
+        <div class='custom-card' style='background: #fef9c3; border: 2px solid #fde047;'>
+            <div style='font-size:80px;'>👦🏻👧🏻🇬🇧</div>
+            <h3 style='color:#1e3a8a;'>Let's Learn Together!</h3>
+            <p style='color:#475569;'>พร้อมพัฒนาทักษะภาษาอังกฤษของคุณหรือยัง?</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<h3 style='text-align:center; color:#1e3a8a; margin-top:20px;'>เลือกหมวดหมู่การเรียนรู้</h3>", unsafe_allow_html=True)
+    
+    c1, c2, c3, c4 = st.columns(4)
+    cats = [
+        ("📘", "Grammar", "ไวยากรณ์", c1),
+        ("📙", "Vocabulary", "คำศัพท์", c2),
+        ("🎧", "Listening", "การฟัง", c3),
+        ("💬", "Conversation", "บทสนทนา", c4)
+    ]
+    for icon, eng, th, col in cats:
+        with col:
+            st.markdown(f"""
+            <div class='custom-card'>
+                <div style='font-size:40px;'>{icon}</div>
+                <h4 style='color:#1e3a8a; margin-bottom:0;'>{eng}</h4>
+                <p style='color:#64748b; margin-top:0;'>{th}</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# 2. หน้าบทเรียน (Lessons) + ลิงก์ Oxford English Hub
+# ---------------------------------------------------------
+elif st.session_state.page == "Lessons":
+    st.markdown("<h1 class='title-blue'>English Lessons 📖</h1>", unsafe_allow_html=True)
+    st.write("เรียนรู้เนื้อหาภาษาอังกฤษในชีวิตประจำวันครบทั้ง 5 หมวดหมู่")
+
+    col_left, col_right = st.columns([1.4, 1.3])
+    with col_left:
+        for key, data in LESSONS_DATA.items():
+            with st.container():
+                st.markdown(f"""
+                <div class='lesson-card'>
+                    <h4 style='color:#1e3a8a; margin:0;'>{data['icon']} {data['title']}</h4>
+                    <p style='color:#64748b; margin:5px 0 0 0;'>{data['desc']}</p>
+                </div>
+                """, unsafe_allow_html=True)
+                if st.button(f"เปิดอ่านบทเรียน {key} →", key=f"btn_{key}"):
+                    st.session_state.selected_lesson = key
+
+        st.markdown("""
+        <div class='hub-card'>
+            <h3 style='margin:0; color:#fde047;'>🌐 แหล่งเรียนรู้เพิ่มเติม: Oxford English Hub</h3>
+            <p style='margin:8px 0 0 0; color:#e0f2fe;'>เข้าใช้งานสื่อการเรียนรู้ภาษาอังกฤษจาก Oxford University Press เพื่อฝึกฝนเพิ่มเติม</p>
+        </div>
+        """, unsafe_allow_html=True)
+        st.link_button("เปิดเว็บไซต์ Oxford English Hub ↗", "https://englishhub.oup.com/", use_container_width=True)
+
+    with col_right:
+        if st.session_state.selected_lesson:
+            sel = st.session_state.selected_lesson
+            st.markdown(f"<div class='custom-card' style='text-align:left;'><h3>{LESSONS_DATA[sel]['icon']} {sel}</h3>", unsafe_allow_html=True)
+            st.markdown(LESSONS_DATA[sel]["content"])
+            st.write("")
+            if st.button("ไปทำแบบฝึกหัด (Exercises) →", type="primary", use_container_width=True):
+                navigate("Exercises")
+            st.markdown("</div>", unsafe_allow_html=True)
+        else:
+            st.markdown("""
+            <div class='custom-card' style='background:#e0f2fe;'>
+                <div style='font-size:60px;'>📚✏️</div>
+                <h3 style='color:#1e3a8a;'>Study Smart!</h3>
+                <p style='color:#475569;'>คลิกที่ปุ่ม <b>"เปิดอ่านบทเรียน"</b> ด้านซ้ายเพื่อดูเนื้อหาได้เลยครับ</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# 3. หน้าแบบฝึกหัด (Exercises)
+# ---------------------------------------------------------
+elif st.session_state.page == "Exercises":
+    col_main, col_side = st.columns([2, 1])
+    with col_main:
+        st.markdown("<div class='yellow-badge'>Practice Time! (Intermediate) ✏️</div>", unsafe_allow_html=True)
+        st.write("เลือกคำตอบที่ถูกต้องที่สุด")
+
+        idx = st.session_state.ex_index
+        current_ex = EXERCISES_DATA[idx]
+
+        with st.container(border=True):
+            st.markdown(f"<h3 style='color:#1e3a8a;'>ข้อที่ {idx + 1} / {len(EXERCISES_DATA)}: {current_ex['q']}</h3>", unsafe_allow_html=True)
+            choice = st.radio("ตัวเลือก:", current_ex["options"], key=f"ex_{idx}", label_visibility="collapsed")
+            
+            c1, c2 = st.columns(2)
+            with c1:
+                if st.button("ตรวจคำตอบ", use_container_width=True):
+                    if choice == current_ex["ans"]:
+                        st.success("เก่งมาก! คำตอบถูกต้อง 🎉")
+                    else:
+                        st.error(f"ยังไม่ถูกครับ เฉลยคือ: **{current_ex['ans']}**")
+            with c2:
+                if idx < len(EXERCISES_DATA) - 1:
+                    if st.button("Next →", type="primary", use_container_width=True):
+                        st.session_state.ex_index += 1
+                        st.rerun()
+                else:
+                    if st.button("ไปทำแบบทดสอบ (Quiz) →", type="primary", use_container_width=True):
+                        st.session_state.ex_index = 0
+                        navigate("Quiz")
+
+    with col_side:
+        st.markdown("""
+        <div class='custom-card' style='background:#fef9c3;'>
+            <div style='font-size:60px;'>💡</div>
+            <h3 style='color:#1e3a8a;'>You Can Do It!</h3>
+            <p style='color:#475569;'>ฝึกฝนบ่อยๆ จะช่วยให้จำได้แม่นขึ้นนะ</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# 4. หน้าแบบทดสอบ (Quiz) - ระดับปานกลาง 10 ข้อ
+# ---------------------------------------------------------
+elif st.session_state.page == "Quiz":
+    if not st.session_state.quiz_started:
+        st.markdown("""
+        <div class='custom-card' style='max-width:600px; margin:auto; padding:40px;'>
+            <div style='font-size:70px;'>🏆</div>
+            <h1 style='color:#1e3a8a;'>English Quiz</h1>
+            <h4 style='color:#475569;'>แบบทดสอบหลังเรียน (ระดับปานกลาง / Intermediate)<br>ทดสอบความเข้าใจจากบทเรียนที่ได้ศึกษา</h4>
+            <div style='background:#e0f2fe; padding:12px; border-radius:12px; margin:20px 0; color:#1e3a8a;'>
+                ✅ <b>จำนวนข้อสอบ:</b> 10 ข้อ &nbsp;|&nbsp; <b>เกณฑ์ผ่าน:</b> 6 ข้อขึ้นไป
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        c1, c2, c3 = st.columns([1, 1, 1])
+        with c2:
+            if st.button("Start Quiz ▶", type="primary", use_container_width=True):
+                st.session_state.quiz_started = True
+                st.rerun()
+    else:
+        st.markdown("<h2 class='title-blue'>📝 แบบทดสอบหลังเรียน (ระดับปานกลาง)</h2>", unsafe_allow_html=True)
+        with st.form("quiz_form"):
+            answers = {}
+            for i, q in enumerate(QUIZ_DATA):
+                st.markdown(f"**{q['q']}**")
+                answers[i] = st.radio(f"q_{i}", q["options"], index=None, label_visibility="collapsed")
+                st.write("")
+            
+            submitted = st.form_submit_button("ส่งคำตอบและดูผลคะแนน 🏆", type="primary", use_container_width=True)
+            
+        if submitted:
+            if None in answers.values():
+                st.warning("⚠️ กรุณาตอบคำถามให้ครบทุกข้อก่อนส่งครับ")
+            else:
+                score = sum(1 for i, q in enumerate(QUIZ_DATA) if answers[i] == q["ans"])
+                st.session_state.last_score = score
+                st.session_state.quiz_started = False
+                navigate("Score")
+
+# ---------------------------------------------------------
+# 5. หน้าผลคะแนน (Score) - ตามเงื่อนไขผ่าน/ไม่ผ่าน
+# ---------------------------------------------------------
+elif st.session_state.page == "Score":
+    if st.session_state.last_score is None:
+        st.markdown("""
+        <div class='custom-card' style='max-width:500px; margin:auto;'>
+            <div style='font-size:60px;'>⭐</div>
+            <h2 style='color:#1e3a8a;'>ยังไม่มีผลคะแนน</h2>
+            <p>กรุณาทำแบบทดสอบ (Quiz) เพื่อดูผลคะแนนของคุณครับ</p>
+        </div>
+        """, unsafe_allow_html=True)
+        c1, c2, c3 = st.columns([1, 1, 1])
+        with c2:
+            if st.button("ไปทำแบบทดสอบ", type="primary", use_container_width=True):
+                navigate("Quiz")
+    else:
+        score = st.session_state.last_score
+        total = len(QUIZ_DATA)
+        passed = score >= 6
+        
+        if passed:
+            st.balloons()
+            badge_text = "Great Job! 🎉"
+            badge_color = "#22c55e"
+            msg = "ยินดีด้วย! คุณสอบผ่านเกณฑ์ระดับปานกลางแล้ว"
+        else:
+            badge_text = "Keep Trying! 💪"
+            badge_color = "#f97316"
+            msg = "ยังไม่ผ่านเกณฑ์ (ต้องได้ 6/10 ขึ้นไป) ลองกลับไปทบทวนบทเรียนและทำใหม่อีกครั้งนะ"
+
+        st.markdown(f"""
+        <div class='custom-card' style='max-width:550px; margin:auto; padding:40px;'>
+            <div style='font-size:80px;'>🏆</div>
+            <h1 style='font-size:55px; color:#1e3a8a; margin:0;'>{score} / {total}</h1>
+            <div style='background-color:{badge_color}; color:white; display:inline-block; padding:8px 30px; border-radius:25px; font-size:24px; font-weight:bold; margin:15px 0;'>
+                {badge_text}
+            </div>
+            <p style='color:#475569; font-size:18px;'>{msg}</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        c1, c2, c3, c4 = st.columns([1, 1, 1, 1])
+        if not passed:
+            with c2:
+                if st.button("📚 กลับไปทบทวนบทเรียน", use_container_width=True):
+                    navigate("Lessons")
+            with c3:
+                if st.button("🔄 ลองทำอีกครั้ง", type="primary", use_container_width=True):
+                    st.session_state.quiz_started = False
+                    navigate("Quiz")
+        else:
+            with c2:
+                if st.button("🔄 ลองทำอีกครั้ง", use_container_width=True):
+                    st.session_state.quiz_started = False
+                    navigate("Quiz")
+            with c3:
+                if st.button("🏠 กลับหน้าหลัก", type="primary", use_container_width=True):
+                    navigate("Home")
